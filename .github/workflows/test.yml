@@ -3,6 +3,11 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      live_key:
+        description: A test app's Puboost key, to send one sample visit
+        required: false
 permissions:
   contents: read
 jobs:
@@ -16,4 +21,7 @@ jobs:
           distribution: temurin
           java-version: 17
       - name: Test, lint and build the library
-        run: ./gradlew testReleaseUnitTest lintRelease publishReleasePublicationToMavenLocal
+        run: |
+          key="$(jq -r '.inputs.live_key // ""' "$GITHUB_EVENT_PATH")"
+          if [ -n "$key" ]; then echo "::add-mask::$key"; fi
+          PUBOOST_LIVE_KEY="$key" ./gradlew testReleaseUnitTest lintRelease publishReleasePublicationToMavenLocal
